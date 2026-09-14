@@ -23,6 +23,9 @@ moving parts rather than a script, and expect the
 [Troubleshooting](Troubleshooting) fingerprints (PAM fallbacks, faillock,
 compositor quirks) to be the things that bite first.
 
+Once installed, [Updating](Updating) covers what system updates can and
+cannot touch.
+
 ## Build
 
 ```bash

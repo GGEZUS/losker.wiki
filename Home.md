@@ -66,6 +66,8 @@ Then see [Installation](Installation).
   moves on other distros
 - [Noctalia](Noctalia): coexisting with the noctalia shell (disable its
   suspend lock, fix its session menu; the two-config trap)
+- [Updating](Updating): what system updates can and cannot touch, the watch
+  list, the two-minute check
 - [Configuration](Configuration): config.toml keys, the TUI, the theming
   system
 - [OSK](OSK): how the on-screen keyboard is designed and drawn

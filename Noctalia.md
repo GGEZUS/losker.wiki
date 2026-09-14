@@ -9,7 +9,9 @@ screens racing (noctalia always wins the pre-suspend one).
 Everything on this page was verified on 2026-09-14 against **noctalia 5.0.1**
 on CachyOS, with niri as the compositor. noctalia has renamed these settings
 before (see the trap below); if its behavior does not match this page, check
-your version's source before anything else.
+your version's source before anything else. After every noctalia update,
+re-check both edits: it is the top entry on the [Updating](Updating) watch
+list.
 
 ## The two-config trap
 
