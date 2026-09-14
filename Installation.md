@@ -67,6 +67,18 @@ On successful login greetd tears the whole greeter session down itself.
 
 ### Files the greeter needs on the machine
 
+The login form prefills its username from the last successful login
+(`/var/lib/losker/state.toml`). On a machine with no state file yet it
+derives the single human account from `/etc/passwd` (uid ≥ 1000, real
+login shell). If neither resolves, the field stays empty and submit
+refuses rather than guess: the form displays the username but has no
+username entry. Single-user machines (the design target) always prefill
+correctly; on a shared machine, seed it once by hand:
+
+```bash
+echo 'user = <name>' | sudo tee /var/lib/losker/state.toml
+```
+
 | path | what |
 |---|---|
 | `/usr/share/wayland-sessions/*.desktop` | the session picker source (package-provided) |
