@@ -1,5 +1,28 @@
 # Installation
 
+## Tested scope, and what that means for you
+
+**Verified:** Arch-family (Arch, CachyOS), niri as the compositor, greetd,
+systemd; on a laptop and on a keyboard-less touch tablet. The desktop-shell
+parts are verified against noctalia 5.0.1 ([Noctalia](Noctalia)).
+
+**Not verified:** other distros, other compositors, other init systems.
+losker itself only needs Linux + Wayland + PAM + a compositor speaking
+ext-session-lock-v1, but every command below that is not `cargo` is
+Arch-shaped, and PAM layouts differ per distro. What moves:
+
+- package names and install commands (`pacman` here)
+- the PAM stack: `auth include login` is the Arch/Debian shape;
+  Fedora-family uses `auth include system-auth` instead
+- who owns `/var/lib/losker` (below) and the greeter user's name
+- `/usr/share/wayland-sessions` (standard in practice, but package-provided)
+- the niri snippets are compositor-specific, not distro-specific
+
+Off the tested path you are on your own: treat this page as a map of the
+moving parts rather than a script, and expect the
+[Troubleshooting](Troubleshooting) fingerprints (PAM fallbacks, faillock,
+compositor quirks) to be the things that bite first.
+
 ## Build
 
 ```bash
@@ -84,7 +107,17 @@ echo 'user = <name>' | sudo tee /var/lib/losker/state.toml
 | `/usr/share/wayland-sessions/*.desktop` | the session picker source (package-provided) |
 | `/etc/greetd/losker-ascii.txt` | the legacy spinning logo (or distro logos, below) |
 | `/etc/losker/logos/*.txt` | pre-baked distro logo tiers, world-readable (user `greeter` reads them) |
-| `/var/lib/losker/` | runtime state + `trace.log`, writable by user `greeter` |
+| `/var/lib/losker/` | runtime state + `trace.log`, two writers: the `greeter` user at boot, your user from the locker |
+
+`/var/lib/losker` is written by both the greeter (at boot) and your user
+(the locker's trace). The writers never overlap in time, they just both need
+append rights; ACLs solve it without groups or 777. Grant them for whichever
+user does not own the dir:
+
+```bash
+sudo setfacl -R -m u:<other-user>:rwX /var/lib/losker   # greeter if user-owned, $USER if greeter-owned
+sudo setfacl -m d:u:<other-user>:rwX /var/lib/losker    # default ACL so new files inherit
+```
 
 ### Distro logos
 
@@ -143,3 +176,65 @@ pair matters in-session too, same crash-loop risk as the greeter.
 The lock surface is not a regular window: any old window-rule matching a
 lock window title (the pre-rewrite locker used title `osk-lock`) is dead
 weight that only masks bugs. Remove it.
+
+### Suspend locking (systemd sleep hook)
+
+Suspend is the second place a machine locks itself. The tested shape is a
+systemd unit pulled in by `sleep.target` that starts the same respawn loop
+detached, one second before the machine sleeps.
+
+`/usr/local/bin/losker-suspend-lock` (755):
+
+```sh
+#!/bin/sh
+# same respawn contract as the keybind supervisor
+while :; do
+    NO_AT_BRIDGE=1 GTK_USE_PORTAL=0 /usr/local/bin/losker --lock
+    rc=$?
+    [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || [ "$rc" -eq 2 ] && break
+    sleep 0.5
+done
+```
+
+`/etc/systemd/system/losker-suspend-lock.service` (fix the user, uid and
+socket for your session: `id -u`, `echo $WAYLAND_DISPLAY`):
+
+```ini
+[Unit]
+Description=losker screen lock before suspend
+Before=sleep.target
+ConditionPathExists=/run/user/1000/wayland-1
+
+[Service]
+Type=oneshot
+User=youruser
+Environment=NO_AT_BRIDGE=1
+Environment=GTK_USE_PORTAL=0
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=WAYLAND_DISPLAY=wayland-1
+KillMode=process
+ExecStart=/bin/sh -c 'setsid /usr/local/bin/losker-suspend-lock >/dev/null 2>&1 & sleep 1'
+
+[Install]
+WantedBy=sleep.target
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable losker-suspend-lock.service
+```
+
+The load-bearing details:
+
+- **`KillMode=process`**: the default control-group kill would sweep the
+  detached locker out of the unit's cgroup the moment the oneshot's shell
+  exits.
+- **`sleep 1`**: the settle window; the lock surfaces need a few hundred ms
+  to map before suspend tears the clock away.
+- Fails open by design: if the locker cannot start (no session, no display),
+  the machine still suspends. Worst case is an unlocked resume, never a
+  locked-out one.
+- Suspending while already locked is harmless: the second locker exits 1 and
+  the loop breaks.
+- If your desktop shell also locks on suspend, disable that first
+  ([Noctalia](Noctalia) if you run noctalia): shells react to logind
+  `PrepareForSleep` and always beat a `sleep.target` hook.

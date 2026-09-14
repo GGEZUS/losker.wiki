@@ -116,10 +116,26 @@ locked (spec behaviour) and a fresh `losker --lock` takes over the dead
 lock (niri logs "replacing existing dead lock"). This is why the keybind is
 a respawn supervisor; see [Installation](Installation#locker---lock).
 
+## The wrong lock screen appears on suspend or from the session menu
+
+Symptom: suspending (or the shell's Sleep button) shows the desktop shell's
+own lock screen instead of losker, and a sleep hook like
+[Installation: suspend locking](Installation#suspend-locking-systemd-sleep-hook)
+seems to never run: the losker trace shows `::failed`, lock already held.
+
+Fingerprint: two lockers, and the shell's one wins the race. Desktop shells
+lock on logind `PrepareForSleep`, which fires before any `sleep.target`
+hook, so a hook can never win. Disable the shell's suspend-lock instead of
+racing it: for noctalia that is two settings edits
+([Noctalia](Noctalia)); note that the session menu's Sleep button is a
+separate hardcoded lock-then-suspend that needs its own fix. The same
+applies to any other shell with a lock feature: exactly one thing may own
+locking.
+
 ## Where the diagnostics go
 
 - Greeter: `/var/lib/losker/trace.log`. greetd gives the greeter a private
   `/tmp` (PrivateTmp), so /tmp and stderr are useless there.
-- Locker: stderr, i.e. the user session journal
-  (`journalctl --user -b | grep losker`). The lock runs as your user and
-  cannot write the greeter-owned state dir.
+- Locker: `/var/lib/losker/trace.log` when your user can append there (the
+  ACL one-liner on [Installation](Installation)); otherwise stderr, i.e. the
+  user session journal (`journalctl --user -b | grep losker`).

@@ -62,7 +62,10 @@ Then see [Installation](Installation).
 ## Pages
 
 - [Installation](Installation): build, greeter setup (greetd + niri), locker
-  setup (PAM, keybind supervisor)
+  setup (PAM, keybind supervisor, suspend hook), tested scope and what
+  moves on other distros
+- [Noctalia](Noctalia): coexisting with the noctalia shell (disable its
+  suspend lock, fix its session menu; the two-config trap)
 - [Configuration](Configuration): config.toml keys, the TUI, the theming
   system
 - [OSK](OSK): how the on-screen keyboard is designed and drawn
