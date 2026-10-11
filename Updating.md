@@ -5,6 +5,49 @@ ranked by real risk, and the two-minute check worth running after the risky
 ones. (Verified on Arch-family with pacman; the same logic applies to any
 package manager: updates only overwrite files the packages own.)
 
+## Updating losker itself
+
+First, losker's own updates — that is `install.sh`, and it is the same
+command for the first install and for every later update:
+
+```bash
+./install.sh          # from a clone; or with no clone at all:
+curl -sSL https://raw.githubusercontent.com/GGEZUS/losker/main/install.sh | bash
+```
+
+What it does to a machine, precisely:
+
+- replaces `/usr/local/bin/losker`; the previous build is kept as
+  `losker.old`, and `./install.sh --rollback` swaps it back
+- refreshes the files coupled to the binary: `/etc/losker/logos/`, the
+  legacy `/etc/greetd/losker-ascii*.txt`, and the `losker-suspend-lock`
+  helper — the last only where that helper already exists
+- creates `/etc/pam.d/losker` only when it is missing; an existing one may
+  be hand-tuned (faillock-free stacks) and is never rewritten
+- never touches `/etc/greetd/config.toml`, `niri-greeter.kdl`,
+  `/etc/losker/config.toml`, an existing suspend unit, or `/var/lib/losker`
+- stamps the deployed commit into `/var/lib/losker/installed-commit` —
+  that is what makes `./install.sh --status` meaningful and a
+  current machine a no-op
+
+The build runs the test suite first (~2 s); `--no-test` skips that gate,
+`--force` rebuilds even when the stamp says current.
+
+Devices without a toolchain (the touch tablet) update from a machine that
+builds — one command updates both ends:
+
+```bash
+./install.sh --push user@tablet
+```
+
+The far end needs ssh reachable and sudo allowed without a terminal; it
+gets its own `losker.old` and stamp too, and only the art that actually
+changed since its last stamp. A running locker picks the new build up at
+its next start — an update never disturbs a lock in progress.
+
+The rest of this page is about the *other* kind of updates: what the
+system's package manager can and cannot do to a deployed stack.
+
 ## Why updates mostly cannot break it
 
 None of the deployed files are package-owned:

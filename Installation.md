@@ -26,13 +26,31 @@ compositor quirks) to be the things that bite first.
 Once installed, [Updating](Updating) covers what system updates can and
 cannot touch.
 
+## Quick path
+
+`install.sh` (repo root, or the curl line in the README) automates
+everything repeatable — dependency check, build, test gate, binary, logos,
+PAM-if-missing, suspend hook on request — and is its own updater:
+
+```bash
+curl -sSL https://raw.githubusercontent.com/GGEZUS/losker/main/install.sh | bash
+```
+
+It clones to `~/.local/share/losker/src` when run without a checkout, so
+later runs of the same line are updates. `--push user@host` ships the
+result to another device, `--status` reports, `--dry-run` previews every
+root and ssh action. This page remains the map of every moving part: the
+script deliberately leaves the machine-specific decisions (greetd config,
+keybind, shell coexistence) to you — walk-throughs below.
+
 ## Build
 
 ```bash
 cargo build --release && cargo test
 ```
 
-Dependencies: `gtk4` (≥ 4.12), `gtk4-layer-shell` **≥ 1.2** (the session-lock
+Dependencies: `gtk4` (≥ 4.14 — the bindings use `Display::monitors()`),
+`gtk4-layer-shell` **≥ 1.2** (the session-lock
 API lives in the C library, the Rust crate only wraps it;
 `pacman -S gtk4-layer-shell`), `linux-pam`, `rustc ≥ 1.92`, `pkg-config`.
 The greeter role does not need gtk4-layer-shell at runtime, only `--lock`
@@ -184,7 +202,10 @@ weight that only masks bugs. Remove it.
 
 Suspend is the second place a machine locks itself. The tested shape is a
 systemd unit pulled in by `sleep.target` that starts the same respawn loop
-detached, one second before the machine sleeps.
+detached, one second before the machine sleeps. Both files ship in `dist/`,
+and `./install.sh --suspend` templates the user/uid/socket and enables the
+unit for you; the walk-through stays for by-hand setups and for checking
+what the script wrote.
 
 `/usr/local/bin/losker-suspend-lock` (755):
 
