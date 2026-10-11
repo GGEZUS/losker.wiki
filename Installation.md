@@ -37,8 +37,10 @@ curl -sSL https://raw.githubusercontent.com/GGEZUS/losker/main/install.sh | bash
 ```
 
 It clones to `~/.local/share/losker/src` when run without a checkout, so
-later runs of the same line are updates. `--push user@host` ships the
-result to another device, `--status` reports, `--dry-run` previews every
+later runs of the same line are updates. `--release` publishes the rolling
+GitHub release that devices update from (`losker-update`, see
+[Updating](Updating)), `--push user@host` ships a build over ssh when a
+device cannot reach GitHub, `--status` reports, `--dry-run` previews every
 root and ssh action. This page remains the map of every moving part: the
 script deliberately leaves the machine-specific decisions (greetd config,
 keybind, shell coexistence) to you — walk-throughs below.

@@ -33,17 +33,30 @@ What it does to a machine, precisely:
 The build runs the test suite first (~2 s); `--no-test` skips that gate,
 `--force` rebuilds even when the stamp says current.
 
-Devices without a toolchain (the touch tablet) update from a machine that
-builds — one command updates both ends:
+Devices without a toolchain (the touch tablet) update from the rolling
+GitHub release. The building machine publishes it — one command that also
+updates itself first:
 
 ```bash
-./install.sh --push user@tablet
+./install.sh --release     # update here, test, then republish 'latest'
 ```
 
-The far end needs ssh reachable and sudo allowed without a terminal; it
-gets its own `losker.old` and stamp too, and only the art that actually
-changed since its last stamp. A running locker picks the new build up at
-its next start — an update never disturbs a lock in progress.
+The release carries the tested x86_64 binary, an art tarball, and a commit
+stamp. A device then updates with one word, `losker-update`, bootstrapped
+once by typing this on the device (it installs the updater itself):
+
+```bash
+sudo sh -c 'curl -fsSL https://raw.githubusercontent.com/GGEZUS/losker/main/dist/losker-update | sh'
+losker-update
+```
+
+`losker-update` verifies the downloaded binary actually runs before touching
+the installed one, keeps the previous build as `losker.old`
+(`losker-update --rollback` swaps back), refreshes the art, and stamps the
+commit exactly like install.sh. For a device that cannot reach GitHub at
+all, `./install.sh --push user@host` ships the fresh binary over ssh
+instead. Either way, a running locker picks the new build up at its next
+start — an update never disturbs a lock in progress.
 
 The rest of this page is about the *other* kind of updates: what the
 system's package manager can and cannot do to a deployed stack.
