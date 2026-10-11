@@ -51,12 +51,18 @@ losker-update
 ```
 
 `losker-update` verifies the downloaded binary actually runs before touching
-the installed one, keeps the previous build as `losker.old`
-(`losker-update --rollback` swaps back), refreshes the art, and stamps the
-commit exactly like install.sh. For a device that cannot reach GitHub at
+the installed one, swaps it in by atomic rename (no half-written binary on
+power loss), keeps the previous build as `losker.old` (`losker-update
+--rollback` swaps back), refreshes the art, and stamps the commit exactly
+like install.sh. It is a no-op when the stamp already matches the released
+commit: reruns neither re-download nor bury `losker.old` under a duplicate
+of the current build. Downloads retry on transient network errors and fail
+with a message, not silence. On a device without a keyboard, run it from a
+real terminal (foot) so sudo prompts inline; a graphical askpass over the
+touch OSK is a mistype farm. For a device that cannot reach GitHub at
 all, `./install.sh --push user@host` ships the fresh binary over ssh
 instead. Either way, a running locker picks the new build up at its next
-start — an update never disturbs a lock in progress.
+start; an update never disturbs a lock in progress.
 
 The rest of this page is about the *other* kind of updates: what the
 system's package manager can and cannot do to a deployed stack.
