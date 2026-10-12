@@ -7,11 +7,14 @@ machine, those have to be taken away from noctalia, or you get two lock
 screens racing (noctalia always wins the pre-suspend one).
 
 Everything on this page was verified on 2026-09-14 against **noctalia 5.0.1**
-on CachyOS, with niri as the compositor. noctalia has renamed these settings
-before (see the trap below); if its behavior does not match this page, check
-your version's source before anything else. After every noctalia update,
-re-check both edits: it is the top entry on the [Updating](Updating) watch
-list.
+on CachyOS, with niri as the compositor, and both edits were still in force
+under **5.2.1** as of 2026-10-12: the explicit `[[shell.session.actions]]`
+table survives noctalia rewriting its own settings.toml (observed through a
+2026-09-29 rewrite), and the running 5.2.1 instance honors it. noctalia has
+renamed these settings before (see the trap below); if its behavior does not
+match this page, check your version's source before anything else. After
+every noctalia update, re-check both edits: it is the top entry on the
+[Updating](Updating) watch list.
 
 ## The two-config trap
 
